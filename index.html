@@ -249,39 +249,26 @@ const SHAPE_PRESETS = [[1,1],[1,2],[1,3],[1,4],[2,2],[2,3],[2,4],[3,3]];
 // vine: [[r,c]...] — 2-hit tiles, same for all players
 // Leave pieces/blocked/vine absent (undefined) for levels not yet confirmed
 const LEVEL_DATA = [
-  {level:1,  rows:4, cols:4, minPicks:2,
-    pieces:[
-      {cells:[[0,0],[0,1]], allowRotation:true}   // 2x1
-    ],
-    blocked:[], vine:[]
-  },
-  {level:2,  rows:4, cols:6, minPicks:7,
-    pieces:[
-      {cells:[[0,0],[0,1],[0,2]], allowRotation:true},  // 3x1
-      {cells:[[0,0],[0,1],[1,0],[1,1]], allowRotation:false} // 2x2
-    ],
-    // blocked pattern TBC — confirm with screenshot whether ALL checkerboard tiles are unbreakable
-    // or just specific rock-icon tiles. Leaving empty for now; mark them manually in the setup grid.
-    blocked:[], vine:[]
-  },
-  {level:3,  rows:6, cols:6, minPicks:7},
-  {level:4,  rows:5, cols:7, minPicks:10},
-  {level:5,  rows:5, cols:5, minPicks:8},
-  {level:6,  rows:5, cols:5, minPicks:10},
-  {level:7,  rows:6, cols:6, minPicks:11},
-  {level:8,  rows:6, cols:6, minPicks:12},
-  {level:9,  rows:5, cols:5, minPicks:5},
-  {level:10, rows:4, cols:7, minPicks:12},
-  {level:11, rows:5, cols:6, minPicks:9},
-  {level:12, rows:7, cols:7, minPicks:16},
-  {level:13, rows:5, cols:5, minPicks:10},
-  {level:14, rows:7, cols:7, minPicks:14},
-  {level:15, rows:7, cols:6, minPicks:13},
-  {level:16, rows:7, cols:7, minPicks:20},
-  {level:17, rows:7, cols:7, minPicks:12},
-  {level:18, rows:6, cols:6, minPicks:22},
-  {level:19, rows:7, cols:6, minPicks:16},
-  {level:20, rows:7, cols:7, minPicks:18}
+  {level:1,rows:4,cols:4,minPicks:2,pieces:[{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[],vine:[]},
+  {level:2,rows:4,cols:6,minPicks:7,pieces:[{cells:[[0,3],[0,4],[1,3],[1,4]],allowRotation:false},{cells:[[0,0],[0,1],[0,2]],allowRotation:true}],blocked:[[0,0],[1,1],[1,3],[2,2],[2,4],[3,5]],vine:[]},
+  {level:3,rows:6,cols:6,minPicks:7,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,1],[0,2]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[1,1],[1,2],[1,3],[1,4],[2,1],[2,4],[3,1],[3,4],[4,1],[4,2],[4,3],[4,4]],vine:[[0,1],[0,2],[0,3],[0,4],[1,0],[1,5],[2,0],[2,5],[3,0],[3,5],[4,0],[4,5],[5,1],[5,2],[5,3],[5,4]]},
+  {level:4,rows:5,cols:7,minPicks:10,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[[1,0],[1,4],[2,1],[2,3],[2,5],[3,2],[3,6]],vine:[]},
+  {level:5,rows:5,cols:5,minPicks:8,pieces:[{cells:[[0,3],[0,4]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[0,0],[0,1],[0,3],[0,4],[1,0],[1,4],[3,0],[3,4],[4,0],[4,1],[4,3],[4,4]],vine:[]},
+  {level:6,rows:5,cols:5,minPicks:10,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[[0,0],[0,4],[4,0],[4,4]],vine:[[0,2],[2,0],[2,4],[4,2]]},
+  {level:7,rows:6,cols:6,minPicks:11,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2],[2,1],[2,2]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[0,0],[0,5],[5,0],[5,5]],vine:[[0,1],[0,4],[1,0],[1,5],[4,0],[4,5],[5,1],[5,4]]},
+  {level:8,rows:6,cols:6,minPicks:12,pieces:[{cells:[[2,7],[3,7]],allowRotation:true},{cells:[[2,5],[3,5]],allowRotation:true},{cells:[[2,3],[3,3]],allowRotation:true},{cells:[[2,1],[3,1]],allowRotation:true},{cells:[[0,3],[0,4]],allowRotation:true},{cells:[[0,0],[0,1]],allowRotation:true}],blocked:[],vine:[]},
+  {level:9,rows:5,cols:5,minPicks:5,pieces:[{cells:[[0,1],[1,1],[2,1]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[0,0],[0,4],[1,2],[2,1],[2,2],[2,3],[3,2],[4,0],[4,4]],vine:[]},
+  {level:10,rows:4,cols:7,minPicks:12,pieces:[{cells:[[0,4],[0,5],[1,4],[1,5]],allowRotation:true},{cells:[[0,2],[0,3],[1,2],[1,3]],allowRotation:true},{cells:[[0,0],[0,1],[1,0],[1,1]],allowRotation:true}],blocked:[],vine:[[0,0],[0,1],[0,2],[0,3],[0,4],[0,6],[1,1],[1,4],[1,6],[2,1],[2,2],[2,3],[2,4],[2,5],[2,6],[3,1],[3,4],[3,6]]},
+  {level:11,rows:5,cols:6,minPicks:9,pieces:[{cells:[[0,2],[1,2],[2,2]],allowRotation:true},{cells:[[0,1],[1,1],[2,1]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[],vine:[[0,0],[0,1],[0,4],[0,5],[1,0],[1,1],[1,4],[1,5],[2,0],[2,1],[2,4],[2,5],[3,2],[3,3],[4,2],[4,3]]},
+  {level:12,rows:7,cols:7,minPicks:16,pieces:[{cells:[[0,6],[0,7],[1,6],[1,7]],allowRotation:true},{cells:[[0,5]],allowRotation:true},{cells:[[0,3],[0,4],[1,3],[1,4],[2,3],[2,4]],allowRotation:true},{cells:[[0,2]],allowRotation:true},{cells:[[0,0],[0,1],[1,0],[1,1]],allowRotation:true}],blocked:[[0,0],[0,1],[0,5],[0,6],[1,0],[1,6],[5,0],[5,6],[6,0],[6,1],[6,5],[6,6]],vine:[[1,2],[1,3],[2,2],[2,3],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6]]},
+  {level:13,rows:5,cols:5,minPicks:10,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[[0,2],[2,0],[2,4],[4,2]],vine:[[1,1],[1,3],[3,1],[3,3]]},
+  {level:14,rows:7,cols:7,minPicks:14,pieces:[{cells:[[0,5],[1,5]],allowRotation:true},{cells:[[0,4],[1,4]],allowRotation:true},{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,2],[1,2],[2,2]],allowRotation:true},{cells:[[0,1],[1,1]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[1,1],[1,2],[1,3],[1,4],[1,5],[2,1],[2,5],[3,1],[3,5],[4,1],[4,5],[5,1],[5,2],[5,3],[5,4],[5,5]],vine:[[0,3],[3,0],[3,6],[6,3]]},
+  {level:15,rows:7,cols:6,minPicks:13,pieces:[{cells:[[0,4],[1,4],[2,4]],allowRotation:true},{cells:[[0,2],[0,3],[1,2],[1,3]],allowRotation:true},{cells:[[0,1],[1,1]],allowRotation:true},{cells:[[0,0],[1,0],[2,0],[3,0]],allowRotation:true}],blocked:[],vine:[]},
+  {level:16,rows:7,cols:7,minPicks:20,pieces:[{cells:[[2,0],[2,1],[3,0],[3,1]],allowRotation:true},{cells:[[0,6],[0,7],[1,6],[1,7]],allowRotation:true},{cells:[[0,5],[1,5]],allowRotation:true},{cells:[[0,4],[1,4]],allowRotation:true},{cells:[[0,3],[1,3]],allowRotation:true},{cells:[[0,2],[1,2]],allowRotation:true},{cells:[[0,1],[1,1]],allowRotation:true},{cells:[[0,0],[1,0]],allowRotation:true}],blocked:[[2,2],[2,4],[3,3],[4,2],[4,4]],vine:[]},
+  {level:17,rows:7,cols:7,minPicks:12,pieces:[{cells:[[0,3],[1,3],[2,3]],allowRotation:true},{cells:[[0,2],[1,2],[2,2]],allowRotation:true},{cells:[[0,1],[1,1],[2,1]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[[0,2],[0,3],[0,4],[1,3],[2,2],[2,4],[3,0],[3,6],[4,1],[4,5],[5,2],[5,4],[6,3]],vine:[[2,3],[3,1],[3,2],[3,3],[3,4],[3,5],[4,2],[4,3],[4,4],[5,3]]},
+  {level:18,rows:6,cols:6,minPicks:22,pieces:[{cells:[[0,7],[1,7],[2,7]],allowRotation:true},{cells:[[0,6],[1,6],[2,6]],allowRotation:true},{cells:[[0,3],[0,4],[0,5],[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]],allowRotation:true},{cells:[[0,2]],allowRotation:true},{cells:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],allowRotation:true}],blocked:[[1,1],[4,4]],vine:[[1,2],[1,3],[2,1],[3,1],[3,4],[4,3]]},
+  {level:19,rows:7,cols:6,minPicks:16,pieces:[{cells:[[0,6],[1,6]],allowRotation:true},{cells:[[0,5],[1,5],[2,5]],allowRotation:true},{cells:[[0,3],[0,4],[1,3],[1,4],[2,3],[2,4]],allowRotation:true},{cells:[[0,1],[0,2],[1,1],[1,2]],allowRotation:true},{cells:[[0,0]],allowRotation:true}],blocked:[],vine:[[0,1],[0,3],[0,5],[1,0],[1,2],[1,4],[2,1],[2,3],[2,5],[3,0],[3,2],[3,4],[4,1],[4,3],[4,5],[5,0],[5,2],[5,4],[6,1],[6,3],[6,5]]},
+  {level:20,rows:7,cols:7,minPicks:18,pieces:[{cells:[[0,5],[1,5],[2,5]],allowRotation:true},{cells:[[0,4],[1,4],[2,4],[3,4]],allowRotation:true},{cells:[[0,3],[1,3]],allowRotation:true},{cells:[[0,2],[1,2]],allowRotation:true},{cells:[[0,1],[1,1],[2,1],[3,1]],allowRotation:true},{cells:[[0,0],[1,0],[2,0]],allowRotation:true}],blocked:[],vine:[[0,4],[0,6],[1,0],[1,2],[1,5],[2,1],[3,3],[4,5],[5,1],[5,4],[5,6],[6,0],[6,2]]}
 ];
 
 let rows = 6, cols = 6;
