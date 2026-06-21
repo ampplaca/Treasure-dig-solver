@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treasure Dig Solver</title>
+<style>
+  :root{
+    --bg:#15151f;
+    --panel:#1f2030;
+    --panel2:#262840;
+    --border:#34364f;
+    --text:#eef0fb;
+    --muted:#9698b5;
+    --accent:#f5a623;
+    --accent2:#2ecc9a;
+    --danger:#e74c3c;
+    --tile-covered:#3a3c58;
+    --tile-covered-hover:#454870;
+    --tile-empty:#23253a;
+    --tile-blocked:#0d0d14;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding:16px;
+  }
+  h1{font-size:1.3rem;margin:0 0 4px;color:var(--accent);}
+  .subtitle{color:var(--muted);font-size:0.85rem;margin-bottom:16px;}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .panel h2{font-size:0.95rem;margin:0 0 10px;color:var(--accent);}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  label{font-size:0.8rem;color:var(--muted);}
+  input[type=number]{width:60px;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:0.9rem;}
+  select{padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:0.85rem;}
+  button{cursor:pointer;border-radius:8px;padding:8px 12px;font-size:0.85rem;font-weight:600;background:var(--panel2);color:var(--text);border:1px solid var(--border);transition:background .15s;}
+  button:hover{background:#33355a;}
+  .btn-primary{background:var(--accent);color:#1a1a1a;border:none;}
+  .btn-primary:hover{background:#ffb742;}
+  .btn-danger{background:var(--danger);color:#fff;border:none;}
+  .btn-danger:hover{background:#ff6655;}
+  .small{font-size:0.75rem;padding:5px 9px;}
+  .hint{font-size:0.75rem;color:var(--muted);margin-top:6px;line-height:1.4;}
+
+  #editorGrid, #setupGrid, #solveGrid{display:inline-grid;gap:4px;margin:10px 0;}
+  .cell{
+    width:42px;height:42px;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.7rem;font-weight:700;cursor:pointer;user-select:none;
+    position:relative;background:var(--tile-covered);border:1px solid #00000040;
+  }
+  .editor-cell{
+    width:32px;height:32px;border-radius:5px;cursor:pointer;
+    background:var(--panel2);border:1px solid var(--border);
+    position:relative;
+  }
+  .editor-cell.filled{background:var(--accent2);border-color:var(--accent2);}
+  .editor-cell.committed{cursor:default;}
+  .editor-cell .ebadge{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:0.6rem;font-weight:800;color:#11140c;
+  }
+
+  .cell.blocked{background:var(--tile-blocked);cursor:not-allowed;color:#555;}
+  .cell.blocked::after{content:"\2716";color:#555;}
+  .cell.vine-setup{background:#2f5d3a;color:#bdf2c8;}
+  .cell.vine-setup::after{content:"\1F33F";font-size:1rem;}
+  .cell.covered{background:var(--tile-covered);}
+  .cell.covered:hover{background:var(--tile-covered-hover);}
+  .cell.vine-uncracked{background:#2f5d3a;}
+  .cell.vine-uncracked::after{content:"\1F33F";font-size:1rem;opacity:.85;}
+  .cell.vine-cracked{background:#5d4a2f;}
+  .cell.vine-cracked::after{content:"1/2";font-size:0.65rem;color:#ffd9a0;}
+  .cell.revealed-empty{background:var(--tile-empty);color:var(--muted);}
+  .cell.revealed-mole{background:#5a3d6e;color:#e6c9ff;}
+  .cell.revealed-mole::after{content:"\1F439";font-size:1rem;}
+  .cell.treasure-partial{background:var(--tile-empty);border:2px dashed;}
+  .cell.treasure-complete{color:#11140c;}
+  .cell.treasure-complete::after{content:"\2605";font-size:0.9rem;}
+  .cell.recommended{box-shadow:0 0 0 3px var(--accent), 0 0 14px var(--accent);}
+  .cell.dim-candidate{box-shadow:0 0 0 2px #555; opacity:0.65;}
+  .cell .pct{position:absolute;bottom:1px;right:2px;font-size:0.55rem;color:var(--accent);font-weight:700;}
+  .cell .badge{position:absolute;top:1px;left:2px;font-size:0.55rem;font-weight:800;opacity:.9;}
+
+  .palette{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .shape-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;}
+  .shape-preview{display:grid;gap:1px;}
+  .shape-preview div{width:8px;height:8px;background:var(--accent2);border-radius:1px;}
+  .shape-preview div.empty{background:transparent;}
+
+  #treasureList{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  .t-item{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border-radius:8px;padding:6px 10px;font-size:0.85rem;gap:8px;}
+  .t-swatch{width:14px;height:14px;border-radius:3px;display:inline-block;margin-right:8px;flex-shrink:0;}
+  .t-item .left{display:flex;align-items:center;}
+
+  #recPanel{font-size:0.9rem;line-height:1.5;}
+  #recPanel .phase-tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.7rem;font-weight:700;margin-bottom:6px;}
+  .phase-explore{background:#2ecc9a33;color:#2ecc9a;}
+  .phase-cleanup{background:#f5a62333;color:#f5a623;}
+  .phase-done{background:#9b59b633;color:#c389e6;}
+
+  #statsBar{display:flex;gap:18px;font-size:0.85rem;color:var(--muted);flex-wrap:wrap;}
+  #statsBar b{color:var(--text);}
+
+  #overlay{position:fixed;inset:0;background:#000000aa;display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  #modalBox{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;max-width:340px;width:100%;}
+  #modalBox h3{margin:0 0 10px;font-size:1rem;color:var(--accent);}
+  #modalBox .opts{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  #modalBox .opts button{width:100%;text-align:left;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  #legend{display:flex;gap:14px;flex-wrap:wrap;font-size:0.72rem;color:var(--muted);margin-top:8px;}
+  .mode-btn{border:1px solid var(--border);}
+  .mode-btn.active{background:var(--accent);color:#1a1a1a;border-color:var(--accent);}
+  .mode-btn.active.mole-active{background:#5a3d6e;color:#e6c9ff;border-color:#5a3d6e;}
+  .mode-btn.active.treasure-active{color:#11140c;}
+  #legend span{display:inline-flex;align-items:center;gap:4px;}
+  .legend-swatch{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  #levelHint{font-size:0.78rem;color:var(--accent2);margin-top:6px;}
+</style>
+</head>
+<body>
+
+<h1 id="titleEl" style="cursor:default;user-select:none;">&#9935;&#65039; Treasure Dig Solver</h1>
+<div class="subtitle">Set up the board for your current level, then get live dig recommendations as you reveal tiles.</div>
+
+<!-- Export modal -->
+<div id="exportOverlay" style="position:fixed;inset:0;background:#000000bb;display:none;align-items:center;justify-content:center;z-index:60;padding:16px;">
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;max-width:480px;width:100%;">
+    <h3 style="margin:0 0 8px;color:var(--accent);font-size:1rem;">Export level data</h3>
+    <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Copy the block below and paste it into the HTML file to replace the existing LEVEL_DATA, then redeploy to Netlify. Everyone will get your setups as built-in presets.</p>
+    <textarea id="exportTextarea" style="width:100%;height:200px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-family:monospace;font-size:0.72rem;resize:vertical;" readonly></textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px;">
+      <button id="copyExportBtn" class="btn-primary small">Copy</button>
+      <button id="closeExportBtn" class="small">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="setupView" class="view active">
+
+  <div id="completionBanner" style="display:none;background:#2ecc9a22;border:1px solid var(--accent2);color:var(--accent2);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:0.85rem;"></div>
+
+  <div class="panel">
+    <h2>1. Treasures on this level</h2>
+    <div class="hint">Tap cells below to draw a treasure's shape, then tap "Add piece" &mdash; it locks into place with its own color right there in the box. Keep drawing the next shape in the open space for every other treasure on the level.</div>
+    <div id="editorGrid"></div>
+    <div class="row" style="margin-top:8px;">
+      <label><input type="checkbox" id="allowRotation" checked> Allow rotation</label>
+      <button id="clearShapeBtn" class="small">Clear current</button>
+      <button id="addShapeBtn" class="btn-primary small">Add piece</button>
+      <button id="growBoxBtn" class="small">+ More room</button>
+    </div>
+    <div class="hint">Or quick-add a plain rectangle (drops into an open spot automatically):</div>
+    <div class="palette" id="shapePalette"></div>
+    <div id="treasureList"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Board size</h2>
+    <div class="row">
+      <label>Level preset<br>
+        <select id="levelSelect"></select>
+      </label>
+    </div>
+    <div id="levelHint"></div>
+    <div class="row" style="margin-top:6px;">
+      <span id="savedPresetInfo" class="hint" style="margin:0;flex:1;"></span>
+      <span id="adminBadge" style="display:none;font-size:0.7rem;background:#9b59b633;color:#c389e6;padding:2px 8px;border-radius:12px;font-weight:700;">ADMIN</span>
+    </div>
+    <div id="adminControls" style="display:none;" class="row" style="margin-top:4px;">
+      <button id="savePresetBtn" class="small btn-primary">&#128190; Save this setup</button>
+      <button id="exportPresetsBtn" class="small">&#128084; Export all as code</button>
+      <button id="clearPresetsBtn" class="small btn-danger">Clear saved</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <label>Rows<br><input type="number" id="rowsInput" value="6" min="1" max="10"></label>
+      <label>Columns<br><input type="number" id="colsInput" value="6" min="1" max="10"></label>
+      <button class="btn-primary" id="buildGridBtn">Build grid</button>
+    </div>
+    <div class="hint">Tap "Build grid" first, then tap cells below to mark blocked tiles or vine (2-hit) tiles. Tap repeatedly to cycle: normal &rarr; blocked &rarr; vine &rarr; normal.</div>
+    <div id="setupGrid"></div>
+  </div>
+
+  <button class="btn-primary" id="startDiggingBtn" style="font-size:1rem;padding:12px 20px;">Start Digging &rarr;</button>
+</div>
+
+<div id="solveView" class="view">
+
+  <div class="panel">
+    <h2>Recommendation</h2>
+    <div id="recPanel"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Board</h2>
+    <div class="hint">Tap a mode below, then just tap tiles &mdash; no popup, marks instantly.</div>
+    <div class="row" id="markModeBar" style="margin:8px 0;"></div>
+    <div class="row" style="margin-bottom:8px;">
+      <label style="font-size:0.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="fastVineToggle">
+        <span>&#127807; Fast vine &mdash; tap once to clear both hits</span>
+      </label>
+    </div>
+    <div id="solveGrid"></div>
+    <div id="legend">
+      <span><span class="legend-swatch" style="background:var(--tile-covered)"></span>Unknown</span>
+      <span><span class="legend-swatch" style="background:#2f5d3a"></span>Vine (2-hit)</span>
+      <span><span class="legend-swatch" style="background:var(--tile-blocked)"></span>Blocked</span>
+      <span><span class="legend-swatch" style="background:var(--tile-empty)"></span>Empty</span>
+      <span><span class="legend-swatch" style="background:#5a3d6e"></span>Mole</span>
+      <span><span class="legend-swatch" style="background:var(--tile-empty);border:2px dashed var(--accent2)"></span>Partial find</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Treasures</h2>
+    <div id="treasureStatus"></div>
+  </div>
+
+  <div class="panel">
+    <div id="statsBar"></div>
+    <div class="row" style="margin-top:10px;">
+      <button id="undoBtn" class="small">&#8617; Undo last dig</button>
+      <button id="newLevelBtn" class="small btn-danger">New level</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="overlay">
+  <div id="modalBox"></div>
+</div>
+
+<script>
+const BOX_COLS = 8;
+const PIECE_COLORS = ['#e74c3c','#3498db','#2ecc9a','#9b59b6','#f5a623','#1abc9c','#e67e22','#34d2c4','#c0392b','#5dade2','#f1948a','#82e0aa'];
+const SHAPE_PRESETS = [[1,1],[1,2],[1,3],[1,4],[2,2],[2,3],[2,4],[3,3]];
+
+// Reference table from the current Roll Treasures event (board size + community-reported min picks).
+// This is just a convenience preset for THIS event - update manually for future events, or use Custom.
+// pieces: [{cells:[[r,c]...], allowRotation:bool}] — treasure shapes, same for all players at this level
+// blocked: [[r,c]...] — unbreakable tiles, same for all players
+// vine: [[r,c]...] — 2-hit tiles, same for all players
+// Leave pieces/blocked/vine absent (undefined) for levels not yet confirmed
+const LEVEL_DATA = [
+  {level:1,  rows:4, cols:4, minPicks:2,
+    pieces:[
+      {cells:[[0,0],[0,1]], allowRotation:true}   // 2x1
+    ],
+    blocked:[], vine:[]
+  },
+  {level:2,  rows:4, cols:6, minPicks:7,
+    pieces:[
+      {cells:[[0,0],[0,1],[0,2]], allowRotation:true},  // 3x1
+      {cells:[[0,0],[0,1],[1,0],[1,1]], allowRotation:false} // 2x2
+    ],
+    // blocked pattern TBC — confirm with screenshot whether ALL checkerboard tiles are unbreakable
+    // or just specific rock-icon tiles. Leaving empty for now; mark them manually in the setup grid.
+    blocked:[], vine:[]
+  },
+  {level:3,  rows:6, cols:6, minPicks:7},
+  {level:4,  rows:5, cols:7, minPicks:10},
+  {level:5,  rows:5, cols:5, minPicks:8},
+  {level:6,  rows:5, cols:5, minPicks:10},
+  {level:7,  rows:6, cols:6, minPicks:11},
+  {level:8,  rows:6, cols:6, minPicks:12},
+  {level:9,  rows:5, cols:5, minPicks:5},
+  {level:10, rows:4, cols:7, minPicks:12},
+  {level:11, rows:5, cols:6, minPicks:9},
+  {level:12, rows:7, cols:7, minPicks:16},
+  {level:13, rows:5, cols:5, minPicks:10},
+  {level:14, rows:7, cols:7, minPicks:14},
+  {level:15, rows:7, cols:6, minPicks:13},
+  {level:16, rows:7, cols:7, minPicks:20},
+  {level:17, rows:7, cols:7, minPicks:12},
+  {level:18, rows:6, cols:6, minPicks:22},
+  {level:19, rows:7, cols:6, minPicks:16},
+  {level:20, rows:7, cols:7, minPicks:18}
+];
+
+let rows = 6, cols = 6;
+let grid = [];
+let treasures = [];      // {id, cells:[[r,c]...] relative shape, allowRotation, foundCells:[], complete, color}
+let nextTreasureNum = 1;
+let pickaxesUsed = 0;
+let history = [];
+let pendingReveals = [];
+let boxRows = 6;
+let committedMap = [];   // committedMap[r][c] = pieceId or null
+let selectingSet = new Set(); // "r,c" strings currently being drawn, uncommitted
+let currentLevelNum = null;   // level number selected when "Start Digging" was clicked, or null if custom
+let levelAdvancedForThisCompletion = false;
+let activeMode = 'empty';     // 'empty' | 'mole' | 'treasure' - what a plain tile tap applies instantly
+let activeMolePattern = 'row';
+let activePieceId = null;
+let isAdminMode = false;
+const ADMIN_PIN_KEY = 'treasureSolverAdminPin';
+const ADMIN_PIN_DEFAULT = '1234';
+
+// ---------- Shape helpers ----------
+function normalizeCells(cells){
+  const minR = Math.min.apply(null, cells.map(function(p){return p[0];}));
+  const minC = Math.min.apply(null, cells.map(function(p){return p[1];}));
+  return cells.map(function(p){return [p[0]-minR, p[1]-minC];});
+}
+function rectCells(w,h){
+  const cells=[];
+  for(let r=0;r<h;r++)for(let c=0;c<w;c++) cells.push([r,c]);
+  return cells;
+}
+function cellKey(p){ return p[0]+','+p[1]; }
+function rotateCells90(cells){
+  const maxR = Math.max.apply(null, cells.map(function(p){return p[0];}));
+  return normalizeCells(cells.map(function(p){ return [p[1], maxR-p[0]]; }));
+}
+function sameShape(a,b){
+  if(a.length!==b.length) return false;
+  const aKey = a.slice().sort().map(cellKey).join('|');
+  const bKey = b.slice().sort().map(cellKey).join('|');
+  return aKey===bKey;
+}
+function getOrientations(piece){
+  const base = normalizeCells(piece.cells);
+  let variants = [base];
+  if(piece.allowRotation){
+    let cur = base;
+    for(let i=0;i<3;i++){
+      cur = rotateCells90(cur);
+      if(!variants.some(function(v){ return sameShape(v,cur); })) variants.push(cur);
+    }
+  }
+  return variants;
+}
+function boundingBox(cells){
+  const maxR = Math.max.apply(null, cells.map(function(p){return p[0];}));
+  const maxC = Math.max.apply(null, cells.map(function(p){return p[1];}));
+  return {w:maxC+1, h:maxR+1};
+}
+function shapePreviewHTML(cells){
+  const norm = normalizeCells(cells);
+  const bb = boundingBox(norm);
+  const filled = new Set(norm.map(cellKey));
+  let html = '<div class="shape-preview" style="grid-template-columns:repeat(' + bb.w + ',8px)">';
+  for(let r=0;r<bb.h;r++)for(let c=0;c<bb.w;c++){
+    html += filled.has(r+','+c) ? '<div></div>' : '<div class="empty"></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// ---------- Saved level presets (treasure shapes are the same for everyone at a given level - only positions are randomized per account) ----------
+const PRESET_STORAGE_KEY = 'treasureSolverLevelPresets';
+function loadAllPresets(){
+  try {
+    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e){ return {}; }
+}
+function saveAllPresets(presets){
+  try { window.localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets)); } catch(e){ /* storage unavailable - silently skip */ }
+}
+function saveCurrentLevelPreset(levelNum){
+  if(!levelNum) return;
+  const presets = loadAllPresets();
+  const blocked = [], vine = [];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c].type==='blocked') blocked.push([r,c]);
+    else if(grid[r][c].type==='vine') vine.push([r,c]);
+  }
+  presets[levelNum] = {
+    rows: rows, cols: cols,
+    pieces: treasures.map(function(t){ return {cells: t.cells, allowRotation: t.allowRotation}; }),
+    blocked: blocked, vine: vine
+  };
+  saveAllPresets(presets);
+}
+function clearAllPresets(){
+  saveAllPresets({});
+  renderSavedPresetCount();
+}
+function renderSavedPresetCount(){
+  const el = document.getElementById('savedPresetInfo');
+  if(!el) return;
+  const presets = loadAllPresets();
+  const userSaved = Object.keys(presets).length;
+  const builtIn = LEVEL_DATA.filter(function(lv){ return lv.pieces && lv.pieces.length>0; }).length;
+  let text = builtIn + ' built-in setup' + (builtIn===1?'':'s');
+  if(isAdminMode && userSaved>0) text += ', ' + userSaved + ' locally saved';
+  el.textContent = text;
+}
+
+// ---------- Admin mode ----------
+function setAdminMode(on){
+  isAdminMode = on;
+  document.getElementById('adminBadge').style.display = on ? 'inline' : 'none';
+  document.getElementById('adminControls').style.display = on ? 'flex' : 'none';
+  renderSavedPresetCount();
+}
+
+function getAdminPin(){
+  return window.localStorage.getItem(ADMIN_PIN_KEY) || ADMIN_PIN_DEFAULT;
+}
+function setAdminPin(pin){
+  window.localStorage.setItem(ADMIN_PIN_KEY, pin);
+}
+
+function promptAdminLogin(){
+  const pin = window.prompt('Enter admin PIN (default: 1234):');
+  if(pin === null) return;
+  if(pin === getAdminPin()){
+    setAdminMode(true);
+    const changeIt = getAdminPin() === ADMIN_PIN_DEFAULT;
+    if(changeIt){
+      const newPin = window.prompt('First login - set your own PIN (4+ characters):');
+      if(newPin && newPin.length >= 4){ setAdminPin(newPin); window.alert('PIN set!'); }
+    }
+  } else {
+    window.alert('Incorrect PIN.');
+  }
+}
+
+// Wire title click counter
+(function(){
+  let clicks = 0, timer = null;
+  document.getElementById('titleEl').addEventListener('click', function(){
+    clicks++;
+    clearTimeout(timer);
+    if(clicks >= 5){
+      clicks = 0;
+      if(isAdminMode){ setAdminMode(false); }
+      else { promptAdminLogin(); }
+    } else {
+      timer = setTimeout(function(){ clicks = 0; }, 1500);
+    }
+  });
+})();
+
+// Save button (admin only)
+document.getElementById('savePresetBtn').addEventListener('click', function(){
+  const selVal = document.getElementById('levelSelect').value;
+  if(selVal === 'custom'){ window.alert('Select a numbered level first.'); return; }
+  const levelNum = parseInt(selVal);
+  saveCurrentLevelPreset(levelNum);
+  renderSavedPresetCount();
+  document.getElementById('levelHint').textContent += ' | \u2705 Saved!';
+});
+
+// Export button (admin only)
+document.getElementById('exportPresetsBtn').addEventListener('click', function(){
+  const userPresets = loadAllPresets();
+  const merged = LEVEL_DATA.map(function(lv){
+    const user = userPresets[lv.level];
+    const src = (user && (user.pieces||[]).length > 0) ? user : lv;
+    const pieces = (src.pieces||[]).map(function(p){
+      return '{cells:' + JSON.stringify(p.cells) + ',allowRotation:' + p.allowRotation + '}';
+    });
+    const blocked = JSON.stringify(src.blocked||[]);
+    const vine = JSON.stringify(src.vine||[]);
+    const piecesStr = pieces.length ? 'pieces:[' + pieces.join(',') + ']' : '';
+    const extras = [piecesStr, blocked!=='[]'?'blocked:'+blocked:'', vine!=='[]'?'vine:'+vine:''].filter(Boolean).join(',');
+    return '  {level:' + lv.level + ',rows:' + lv.rows + ',cols:' + lv.cols + ',minPicks:' + lv.minPicks + (extras ? ',' + extras : '') + '}';
+  });
+  const output = 'const LEVEL_DATA = [\n' + merged.join(',\n') + '\n];';
+  document.getElementById('exportTextarea').value = output;
+  document.getElementById('exportOverlay').style.display = 'flex';
+});
+
+document.getElementById('copyExportBtn').addEventListener('click', function(){
+  const ta = document.getElementById('exportTextarea');
+  ta.select();
+  document.execCommand('copy');
+  document.getElementById('copyExportBtn').textContent = 'Copied!';
+  setTimeout(function(){ document.getElementById('copyExportBtn').textContent = 'Copy'; }, 2000);
+});
+document.getElementById('closeExportBtn').addEventListener('click', function(){
+  document.getElementById('exportOverlay').style.display = 'none';
+});
+function applyLevelPreset(levelNum){
+  // localStorage user-saves take priority over built-in LEVEL_DATA; built-in is the fallback
+  const presets = loadAllPresets();
+  const userSave = presets[levelNum];
+  const builtIn = LEVEL_DATA.find(function(lv){ return lv.level===levelNum; });
+
+  const source = (userSave && (userSave.pieces||[]).length>0) ? userSave
+               : (builtIn && (builtIn.pieces||[]).length>0) ? builtIn
+               : null;
+  if(!source) return null;
+
+  const isBuiltIn = source === builtIn && !userSave;
+
+  // Apply blocked / vine cells to the setup grid
+  const blockedList = source.blocked || [];
+  const vineList = source.vine || [];
+  blockedList.forEach(function(p){ if(p[0]<rows && p[1]<cols) grid[p[0]][p[1]].type='blocked'; });
+  vineList.forEach(function(p){ if(p[0]<rows && p[1]<cols) grid[p[0]][p[1]].type='vine'; });
+  if(blockedList.length>0 || vineList.length>0) renderSetupGrid();
+
+  // Commit each piece into the drawing box
+  (source.pieces||[]).forEach(function(p){
+    const norm = normalizeCells(p.cells);
+    const bb = boundingBox(norm);
+    let slot = findOpenSlot(bb.w, bb.h);
+    let guard=0;
+    while(!slot && guard<20){ growBox(3); slot = findOpenSlot(bb.w, bb.h); guard++; }
+    if(!slot) return;
+    const placed = norm.map(function(c){ return [c[0]+slot[0], c[1]+slot[1]]; });
+    commitPiece(placed, p.allowRotation);
+  });
+  renderShapeEditor();
+
+  const summary = treasures.map(function(t){
+    const bb = boundingBox(normalizeCells(t.cells));
+    return bb.w + '\u00d7' + bb.h;
+  }).join(', ');
+  return {summary: summary, isBuiltIn: isBuiltIn};
+}
+
+// ---------- Persistent treasure box (pieces stay visible where drawn) ----------
+function initBox(){
+  boxRows = 6;
+  committedMap = [];
+  for(let i=0;i<boxRows;i++) committedMap.push(new Array(BOX_COLS).fill(null));
+  selectingSet = new Set();
+  renderShapeEditor();
+}
+function growBox(extraRows){
+  for(let i=0;i<extraRows;i++){ committedMap.push(new Array(BOX_COLS).fill(null)); }
+  boxRows += extraRows;
+}
+function renderShapeEditor(){
+  const el = document.getElementById('editorGrid');
+  el.style.gridTemplateColumns = 'repeat(' + BOX_COLS + ', 32px)';
+  el.innerHTML='';
+  for(let r=0;r<boxRows;r++){
+    for(let c=0;c<BOX_COLS;c++){
+      const div = document.createElement('div');
+      const pieceId = committedMap[r][c];
+      if(pieceId){
+        const piece = treasures.find(function(t){ return t.id===pieceId; });
+        div.className = 'editor-cell committed';
+        if(piece){
+          div.style.background = piece.color;
+          div.style.borderColor = piece.color;
+        }
+      } else {
+        const key = r+','+c;
+        div.className = 'editor-cell' + (selectingSet.has(key) ? ' filled' : '');
+        div.addEventListener('click', (function(r,c,key){
+          return function(){
+            if(selectingSet.has(key)) selectingSet.delete(key);
+            else selectingSet.add(key);
+            renderShapeEditor();
+          };
+        })(r,c,key));
+      }
+      el.appendChild(div);
+    }
+  }
+}
+document.getElementById('clearShapeBtn').addEventListener('click', function(){
+  selectingSet = new Set();
+  renderShapeEditor();
+});
+document.getElementById('growBoxBtn').addEventListener('click', function(){
+  growBox(3);
+  renderShapeEditor();
+});
+document.getElementById('addShapeBtn').addEventListener('click', function(){
+  if(selectingSet.size===0) return;
+  const cells = [...selectingSet].map(function(k){ return k.split(',').map(Number); });
+  const allowRotation = document.getElementById('allowRotation').checked;
+  commitPiece(cells, allowRotation);
+  selectingSet = new Set();
+  renderShapeEditor();
+});
+initBox();
+
+function findOpenSlot(w,h){
+  for(let r=0; r<=boxRows-h; r++){
+    for(let c=0; c<=BOX_COLS-w; c++){
+      let free = true;
+      for(let dr=0; dr<h && free; dr++){
+        for(let dc=0; dc<w && free; dc++){
+          if(committedMap[r+dr][c+dc] !== null) free=false;
+        }
+      }
+      if(free) return [r,c];
+    }
+  }
+  return null;
+}
+
+function renderPalette(){
+  const el = document.getElementById('shapePalette');
+  el.innerHTML='';
+  SHAPE_PRESETS.forEach(function(dims){
+    const w=dims[0], h=dims[1];
+    const cells = rectCells(w,h);
+    const btn = document.createElement('button');
+    btn.className='shape-btn';
+    btn.innerHTML = shapePreviewHTML(cells) + '<span>' + w + '&times;' + h + '</span>';
+    btn.addEventListener('click', function(){
+      let slot = findOpenSlot(w,h);
+      let guard=0;
+      while(!slot && guard<20){ growBox(3); slot = findOpenSlot(w,h); guard++; }
+      if(!slot) return;
+      const placed = cells.map(function(p){ return [p[0]+slot[0], p[1]+slot[1]]; });
+      // Palette presets are always rotation-allowed (a 1x3 can appear horizontally or vertically)
+      const allowRotation = true;
+      commitPiece(placed, allowRotation);
+      renderShapeEditor();
+    });
+    el.appendChild(btn);
+  });
+}
+renderPalette();
+
+function commitPiece(cells, allowRotation){
+  const id = 'T'+nextTreasureNum;
+  const color = PIECE_COLORS[(nextTreasureNum-1)%PIECE_COLORS.length];
+  const piece = {id:id, cells:cells, allowRotation:allowRotation, foundCells:[], complete:false, color:color};
+  treasures.unshift(piece);
+  nextTreasureNum++;
+  cells.forEach(function(p){ committedMap[p[0]][p[1]] = id; });
+  renderTreasureList();
+}
+function removeTreasure(id){
+  treasures = treasures.filter(function(t){ return t.id!==id; });
+  for(let r=0;r<boxRows;r++)for(let c=0;c<BOX_COLS;c++){
+    if(committedMap[r][c]===id) committedMap[r][c]=null;
+  }
+  renderTreasureList();
+  renderShapeEditor();
+}
+function renderTreasureList(){
+  const el = document.getElementById('treasureList');
+  el.innerHTML='';
+  treasures.forEach(function(t){
+    const div = document.createElement('div');
+    div.className='t-item';
+    const left = document.createElement('span');
+    left.className='left';
+    left.innerHTML = '<span class="t-swatch" style="background:' + t.color + '"></span>' + t.id + ' &mdash; ' + t.cells.length + ' tiles';
+    div.appendChild(left);
+    const rm = document.createElement('button');
+    rm.className='small btn-danger';
+    rm.textContent='Remove';
+    rm.addEventListener('click', function(){ removeTreasure(t.id); });
+    div.appendChild(rm);
+    el.appendChild(div);
+  });
+}
+
+// ---------- Level picker / board grid ----------
+function populateLevelSelect(){
+  const sel = document.getElementById('levelSelect');
+  sel.innerHTML = '<option value="custom">Custom size</option>';
+  LEVEL_DATA.forEach(function(lv){
+    const opt = document.createElement('option');
+    opt.value = lv.level;
+    opt.textContent = 'Level ' + lv.level + ' (' + lv.rows + '\u00d7' + lv.cols + ')';
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', function(){
+    const hint = document.getElementById('levelHint');
+    if(sel.value==='custom'){ hint.textContent=''; return; }
+    const lv = LEVEL_DATA.find(function(l){ return String(l.level)===sel.value; });
+    if(!lv) return;
+    document.getElementById('rowsInput').value = lv.rows;
+    document.getElementById('colsInput').value = lv.cols;
+    buildGrid(lv.rows, lv.cols);
+    resetForNewBoard();
+    const result = applyLevelPreset(lv.level);
+    const icon = result ? (result.isBuiltIn ? '\uD83D\uDCCB Built-in setup' : '\uD83D\uDCC2 Your saved setup') : null;
+    hint.textContent = 'Min picks ref: ' + lv.minPicks + (result ? ' | ' + icon + ': ' + result.summary + (result.isBuiltIn ? ' \u2014 verify vs your actual board.' : ' \u2014 edit below if it changed.') : ' | No setup yet \u2014 draw treasures and mark blocked tiles below.');
+  });
+}
+populateLevelSelect();
+document.getElementById('clearPresetsBtn').addEventListener('click', function(){
+  if(window.confirm('Clear all saved level setups from this device?')) clearAllPresets();
+});
+renderSavedPresetCount();
+
+function buildGrid(r,c){
+  rows = r; cols = c;
+  grid = [];
+  for(let i=0;i<rows;i++){
+    const row=[];
+    for(let j=0;j<cols;j++) row.push({type:'normal', vineHits:0, revealed:'covered', pieceId:null});
+    grid.push(row);
+  }
+  renderSetupGrid();
+}
+function renderSetupGrid(){
+  const el = document.getElementById('setupGrid');
+  el.style.gridTemplateColumns = 'repeat(' + cols + ', 42px)';
+  el.innerHTML='';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const cell = grid[r][c];
+      const div = document.createElement('div');
+      div.className = 'cell';
+      if(cell.type==='blocked') div.classList.add('blocked');
+      else if(cell.type==='vine') div.classList.add('vine-setup');
+      div.addEventListener('click', (function(cell){
+        return function(){
+          if(cell.type==='normal') cell.type='blocked';
+          else if(cell.type==='blocked') cell.type='vine';
+          else cell.type='normal';
+          renderSetupGrid();
+        };
+      })(cell));
+      el.appendChild(div);
+    }
+  }
+}
+document.getElementById('buildGridBtn').addEventListener('click', function(){
+  document.getElementById('levelSelect').value='custom';
+  document.getElementById('levelHint').textContent='';
+  const r = parseInt(document.getElementById('rowsInput').value)||6;
+  const c = parseInt(document.getElementById('colsInput').value)||6;
+  buildGrid(r,c);
+});
+buildGrid(rows,cols);
+
+// ---------- Transition to solve view ----------
+document.getElementById('startDiggingBtn').addEventListener('click', function(){
+  const selVal = document.getElementById('levelSelect').value;
+  currentLevelNum = (selVal==='custom') ? null : parseInt(selVal);
+  if(currentLevelNum && isAdminMode){
+    saveCurrentLevelPreset(currentLevelNum);
+    renderSavedPresetCount();
+  }
+  pickaxesUsed = 0;
+  history = [];
+  pendingReveals = [];
+  levelAdvancedForThisCompletion = false;
+  activeMode = 'empty';
+  activeMolePattern = 'row';
+  activePieceId = null;
+  document.getElementById('setupView').classList.remove('active');
+  document.getElementById('solveView').classList.add('active');
+  render();
+});
+document.getElementById('newLevelBtn').addEventListener('click', function(){
+  resetForNewBoard();
+  document.getElementById('completionBanner').style.display='none';
+  document.getElementById('solveView').classList.remove('active');
+  document.getElementById('setupView').classList.add('active');
+});
+
+function resetForNewBoard(){
+  treasures = [];
+  nextTreasureNum = 1;
+  initBox();
+  renderTreasureList();
+}
+
+function advanceToNextLevel(){
+  const banner = document.getElementById('completionBanner');
+  const completedLevel = currentLevelNum;
+  resetForNewBoard();
+
+  if(completedLevel){
+    const nextNum = completedLevel + 1;
+    const lv = LEVEL_DATA.find(function(l){ return l.level===nextNum; });
+    if(lv){
+      document.getElementById('levelSelect').value = String(nextNum);
+      document.getElementById('rowsInput').value = lv.rows;
+      document.getElementById('colsInput').value = lv.cols;
+      buildGrid(lv.rows, lv.cols);
+      const result = applyLevelPreset(nextNum);
+      const icon = result ? (result.isBuiltIn ? '\uD83D\uDCCB Built-in setup' : '\uD83D\uDCC2 Your saved setup') : null;
+      document.getElementById('levelHint').textContent = 'Min picks ref: ' + lv.minPicks + (result ? ' | ' + icon + ': ' + result.summary + (result.isBuiltIn ? ' \u2014 verify vs your actual board.' : ' \u2014 edit below if it changed.') : ' | No setup yet \u2014 draw treasures and mark blocked tiles below.');
+      banner.textContent = '\u2713 Level ' + completedLevel + ' cleared! Loaded Level ' + nextNum + ' (' + lv.rows + '\u00d7' + lv.cols + ')' + (result ? ' with ' + (result.isBuiltIn ? 'built-in' : 'your saved') + ' setup' : '') + ' \u2014 check below.';
+    } else {
+      document.getElementById('levelSelect').value = 'custom';
+      document.getElementById('levelHint').textContent = '';
+      buildGrid(rows, cols);
+      banner.textContent = '\u2713 Level ' + completedLevel + ' cleared! No preset for the next level \u2014 set up the board manually below.';
+    }
+  } else {
+    buildGrid(rows, cols);
+    banner.textContent = '\u2713 Level cleared! Set up the next board below.';
+  }
+  banner.style.display = 'block';
+  document.getElementById('solveView').classList.remove('active');
+  document.getElementById('setupView').classList.add('active');
+}
+
+// ---------- Solver engine ----------
+function cellBlocked(r,c){ return grid[r][c].type==='blocked'; }
+function cellKnownEmpty(r,c){ return grid[r][c].revealed==='empty' || grid[r][c].revealed==='mole'; }
+function cellAssignedTo(r,c){ return grid[r][c].pieceId; }
+
+function enumeratePlacements(piece){
+  const orientations = getOrientations(piece);
+  const placements = [];
+  orientations.forEach(function(shapeCells){
+    const bb = boundingBox(shapeCells);
+    for(let r=0; r<=rows-bb.h; r++){
+      for(let c=0; c<=cols-bb.w; c++){
+        const cells = shapeCells.map(function(p){ return [r+p[0], c+p[1]]; });
+        let valid=true;
+        for(let i=0;i<cells.length && valid;i++){
+          const rr=cells[i][0], cc=cells[i][1];
+          if(cellBlocked(rr,cc)){ valid=false; break; }
+          if(cellKnownEmpty(rr,cc)){ valid=false; break; }
+          const assigned = cellAssignedTo(rr,cc);
+          if(assigned && assigned!==piece.id){ valid=false; break; }
+        }
+        if(valid){
+          const cellSet = new Set(cells.map(cellKey));
+          const includesAllFound = piece.foundCells.every(function(fc){ return cellSet.has(cellKey(fc)); });
+          if(includesAllFound) placements.push(cells);
+        }
+      }
+    }
+  });
+  return placements;
+}
+
+function computeHeatmap(pieceList){
+  const heat = [];
+  for(let r=0;r<rows;r++){ heat.push(new Array(cols).fill(0)); }
+  pieceList.forEach(function(piece){
+    if(piece.complete){ piece._placements=[]; return; }
+    const placements = enumeratePlacements(piece);
+    piece._placements = placements;
+    if(placements.length===0) return;
+    const freq = [];
+    for(let r=0;r<rows;r++){ freq.push(new Array(cols).fill(0)); }
+    placements.forEach(function(pl){ pl.forEach(function(cc){ freq[cc[0]][cc[1]]++; }); });
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(freq[r][c]>0) heat[r][c] += freq[r][c]/placements.length;
+    }
+  });
+  return heat;
+}
+
+function guaranteedCellsFor(piece){
+  if(!piece._placements || piece._placements.length===0){
+    // Zero valid placements with current orientation setting — try forcing all 4 rotations.
+    // This recovers from pieces saved with allowRotation:false when found cells require a different orientation.
+    if(piece.foundCells.length>0){
+      const forcedPiece = {id:piece.id, cells:piece.cells, allowRotation:true, foundCells:piece.foundCells};
+      const forced = enumeratePlacements(forcedPiece);
+      if(forced.length>0){ piece._placements = forced; piece.allowRotation = true; }
+      else return [];
+    } else return [];
+  }
+  let common = new Set(piece._placements[0].map(cellKey));
+  for(let i=1;i<piece._placements.length;i++){
+    const s = new Set(piece._placements[i].map(cellKey));
+    common = new Set([...common].filter(function(x){ return s.has(x); }));
+  }
+  const foundSet = new Set(piece.foundCells.map(cellKey));
+  return [...common].filter(function(k){ return !foundSet.has(k); }).map(function(k){ return k.split(',').map(Number); });
+}
+
+// One-level lookahead: if this cell turns out empty, how many cells become newly guaranteed?
+// Higher = better tiebreaker (prefer digs that create guaranteed hits on a miss).
+function infoGainIfEmpty(r, c, pieceList){
+  const orig = grid[r][c].revealed;
+  grid[r][c].revealed = 'empty';
+  let newGuaranteed = 0;
+  pieceList.forEach(function(piece){
+    if(piece.complete) return;
+    const placements = enumeratePlacements(piece);
+    if(placements.length===0) return;
+    let common = new Set(placements[0].map(cellKey));
+    for(let i=1;i<placements.length;i++){
+      const s = new Set(placements[i].map(cellKey));
+      common = new Set([...common].filter(function(x){ return s.has(x); }));
+    }
+    const foundSet = new Set(piece.foundCells.map(cellKey));
+    common.forEach(function(k){
+      if(!foundSet.has(k)){
+        const parts = k.split(',');
+        if(grid[parseInt(parts[0])][parseInt(parts[1])].revealed==='covered') newGuaranteed++;
+      }
+    });
+  });
+  grid[r][c].revealed = orig;
+  return newGuaranteed;
+}
+
+// Effective pickaxe cost to fully reveal a cell:
+// - Uncracked vine (2 hits still needed) = 2 → lower priority than same-prob regular tile
+// - Cracked vine (1 hit already done) = 1 → same priority as a regular tile (equal)
+// - Regular tile = 1
+function tileCost(r,c){
+  return (grid[r][c].type==='vine' && grid[r][c].vineHits===0) ? 2 : 1;
+}
+
+function recommend(){
+  const incomplete = treasures.filter(function(t){ return !t.complete; });
+  if(incomplete.length===0) return {phase:'done', cells:[], heat:null};
+
+  const notStarted = incomplete.filter(function(t){ return t.foundCells.length===0; });
+  const inProgress  = incomplete.filter(function(t){ return t.foundCells.length>0; });
+
+  // ── Priority 1: guaranteed cells for in-progress pieces ─────────────────
+  // Always check this FIRST, even if notStarted pieces exist.
+  // A guaranteed cell is 100% certain treasure — never delay surfacing it.
+  if(inProgress.length>0){
+    computeHeatmap(inProgress);
+    const guaranteed=[];
+    inProgress.forEach(function(piece){
+      guaranteedCellsFor(piece).forEach(function(cc){ guaranteed.push([cc[0],cc[1],piece]); });
+    });
+    if(guaranteed.length>0) return {phase:'cleanup-guaranteed', cells:guaranteed};
+  }
+
+  // ── Priority 2: pinned notStarted pieces (only one possible placement) ──
+  if(notStarted.length>0){
+    const pinned=[];
+    notStarted.forEach(function(piece){
+      const placements = enumeratePlacements(piece);
+      piece._placements = placements;
+      if(placements.length===1){
+        placements[0].forEach(function(cc){
+          if(grid[cc[0]][cc[1]].revealed==='covered') pinned.push([cc[0],cc[1],piece]);
+        });
+      }
+    });
+    if(pinned.length>0) return {phase:'pinned', cells:pinned};
+  }
+
+  // ── Priority 3: explore (find new not-started pieces) ───────────────────
+  // Prefer exploring over finishing partials: better mole odds, more information.
+  // Rank by probability/cost so uncracked vines (2 hits) have lower priority than
+  // same-probability regular tiles (1 hit).
+  if(notStarted.length>0){
+    const heat = computeHeatmap(notStarted);
+    let bestEff=-1, allCandidates=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(grid[r][c].type==='blocked') continue;
+      if(grid[r][c].revealed!=='covered') continue;
+      const v = heat[r][c];
+      if(v<=0) continue;
+      const eff = v / tileCost(r,c);
+      if(eff>bestEff){bestEff=eff; allCandidates=[[r,c,v,0]];}
+      else if(Math.abs(eff-bestEff)<1e-9) allCandidates.push([r,c,v,0]);
+    }
+    if(allCandidates.length>1){
+      allCandidates.forEach(function(item){ item[3] = infoGainIfEmpty(item[0],item[1],notStarted); });
+      const maxGain = Math.max.apply(null, allCandidates.map(function(x){ return x[3]; }));
+      allCandidates.sort(function(a,b){
+        if(Math.abs(a[2]-b[2])>1e-9) return b[2]-a[2];
+        return b[3]-a[3];
+      });
+      if(maxGain>0){
+        const best = allCandidates.filter(function(x){ return x[3]>=maxGain; });
+        const dim  = allCandidates.filter(function(x){ return x[3]<maxGain; });
+        return {phase:'explore', cells:best, dim:dim, heat:heat, bestVal:bestEff};
+      }
+    }
+    return {phase:'explore', cells:allCandidates, dim:[], heat:heat, bestVal:bestEff};
+  }
+
+  // ── Priority 4: cleanup with probability (no guaranteed cells remain) ───
+  const heat = computeHeatmap(inProgress);
+  let bestEff=-1, allCandidates=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(grid[r][c].revealed!=='covered') continue;
+    const v = heat[r][c];
+    if(v<=0) continue;
+    const eff = v / tileCost(r,c);
+    if(eff>bestEff){bestEff=eff; allCandidates=[[r,c,v,0]];}
+    else if(Math.abs(eff-bestEff)<1e-9) allCandidates.push([r,c,v,0]);
+  }
+  if(allCandidates.length>1){
+    allCandidates.forEach(function(item){ item[3] = infoGainIfEmpty(item[0],item[1],inProgress); });
+    const maxGain = Math.max.apply(null, allCandidates.map(function(x){ return x[3]; }));
+    allCandidates.sort(function(a,b){
+      if(Math.abs(a[2]-b[2])>1e-9) return b[2]-a[2];
+      return b[3]-a[3];
+    });
+    if(maxGain>0){
+      const best = allCandidates.filter(function(x){ return x[3]>=maxGain; });
+      const dim  = allCandidates.filter(function(x){ return x[3]<maxGain; });
+      return {phase:'cleanup-prob', cells:best, dim:dim, bestVal:bestEff};
+    }
+  }
+  return {phase:'cleanup-prob', cells:allCandidates, dim:[], bestVal:bestEff};
+}
+
+// ---------- Snapshot / undo ----------
+function snapshot(){
+  history.push(JSON.stringify({
+    grid: grid,
+    treasures: treasures.map(function(t){ return {id:t.id,cells:t.cells,allowRotation:t.allowRotation,foundCells:t.foundCells,complete:t.complete,color:t.color}; }),
+    pickaxesUsed: pickaxesUsed
+  }));
+}
+function undo(){
+  if(history.length===0) return;
+  const state = JSON.parse(history.pop());
+  grid = state.grid;
+  treasures = state.treasures;
+  pickaxesUsed = state.pickaxesUsed;
+  render();
+}
+document.getElementById('undoBtn').addEventListener('click', undo);
+
+// ---------- Cell actions ----------
+function digCell(r,c){
+  const cell = grid[r][c];
+  if(cell.type==='blocked' || cell.revealed!=='covered') return;
+
+  const fastVine = document.getElementById('fastVineToggle').checked;
+
+  if(cell.type==='vine' && cell.vineHits===0 && !fastVine){
+    // Normal vine: first tap just cracks it (costs 1 pickaxe, reveals nothing yet)
+    snapshot();
+    cell.vineHits = 1;
+    pickaxesUsed++;
+    render();
+    return;
+  }
+
+  // For fast vine mode on an uncracked vine, we apply both hits at once (costs 2 pickaxes)
+  // and immediately apply the current mode result. The resolveCell call below handles this.
+
+  if(activeMode==='empty'){
+    resolveCell(r,c,'empty', null, false);
+  } else if(activeMode==='mole'){
+    resolveCell(r,c,'mole', activeMolePattern, false);
+  } else if(activeMode==='treasure'){
+    const incomplete = treasures.filter(function(t){ return !t.complete; });
+    if(incomplete.length===0) return;
+    const id = activePieceId && incomplete.some(function(t){ return t.id===activePieceId; }) ? activePieceId : incomplete[0].id;
+    resolveCell(r,c,'treasure', id, false);
+  }
+}
+
+function showResultChoices(r,c,isFree){
+  const opts = [
+    {label:'Empty', action: function(){ resolveCell(r,c,'empty', null, isFree); }},
+    {label:'Mole \uD83D\uDC39', action: function(){ chooseMolePattern(r,c, isFree); }},
+    {label:'Treasure piece...', action: function(){ chooseTreasurePiece(r,c, isFree); }}
+  ];
+  openModal(isFree ? ('Free reveal at row ' + (r+1) + ', col ' + (c+1)) : ('Dig result, row ' + (r+1) + ', col ' + (c+1)), opts);
+}
+
+function chooseTreasurePiece(r,c,isFree){
+  const incomplete = treasures.filter(function(t){ return !t.complete; });
+  if(incomplete.length===0){ closeModal(); return; }
+  const opts = incomplete.map(function(t){
+    return {
+      label: t.id + ' (' + t.cells.length + ' tiles) \u2014 ' + t.foundCells.length + '/' + t.cells.length + ' found',
+      action: function(){ resolveCell(r,c,'treasure', t.id, isFree); }
+    };
+  });
+  openModal('Which piece is this?', opts);
+}
+
+function chooseMolePattern(r,c,isFree){
+  const opts = [
+    {label:'Horizontal line (row)', action: function(){ resolveCell(r,c,'mole','row',isFree); }},
+    {label:'Vertical line (column)', action: function(){ resolveCell(r,c,'mole','col',isFree); }},
+    {label:'Ring (8 around)', action: function(){ resolveCell(r,c,'mole','ring',isFree); }},
+    {label:'4 diagonal corners', action: function(){ resolveCell(r,c,'mole','corners',isFree); }}
+  ];
+  openModal('Mole clear pattern?', opts);
+}
+
+function getMolePattern(r,c,pattern){
+  let cells=[];
+  if(pattern==='row'){ for(let cc=0;cc<cols;cc++) if(cc!==c) cells.push([r,cc]); }
+  else if(pattern==='col'){ for(let rr=0;rr<rows;rr++) if(rr!==r) cells.push([rr,c]); }
+  else if(pattern==='ring'){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(dr===0&&dc===0) continue;
+      const rr=r+dr, cc=c+dc;
+      if(rr>=0&&rr<rows&&cc>=0&&cc<cols) cells.push([rr,cc]);
+    }
+  } else if(pattern==='corners'){
+    [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(d){
+      const rr=r+d[0], cc=c+d[1];
+      if(rr>=0&&rr<rows&&cc>=0&&cc<cols) cells.push([rr,cc]);
+    });
+  }
+  return cells.filter(function(cc){ return grid[cc[0]][cc[1]].type!=='blocked' && grid[cc[0]][cc[1]].revealed==='covered'; });
+}
+
+function resolveCell(r,c,result,extra,isFree){
+  if(!isFree) snapshot();
+  const cell = grid[r][c];
+  if(!isFree){
+    // If this is an uncracked vine being resolved directly (fast vine mode), charge 2 pickaxes
+    const hits = (cell.type==='vine' && cell.vineHits===0) ? 2 : 1;
+    pickaxesUsed += hits;
+    if(cell.type==='vine') cell.vineHits = 2;
+  }
+  if(result==='empty'){
+    cell.revealed='empty';
+  } else if(result==='mole'){
+    cell.revealed='mole';
+    const affected = getMolePattern(r,c,extra);
+    affected.forEach(function(cc){
+      const exists = pendingReveals.some(function(p){ return p[0]===cc[0] && p[1]===cc[1]; });
+      if(!exists) pendingReveals.push(cc);
+    });
+  } else if(result==='treasure'){
+    const piece = treasures.find(function(t){ return t.id===extra; });
+    cell.revealed='treasure-partial';
+    cell.pieceId = piece.id;
+    piece.foundCells.push([r,c]);
+    if(piece.foundCells.length === piece.cells.length){
+      piece.complete = true;
+      piece.foundCells.forEach(function(fc){ grid[fc[0]][fc[1]].revealed='treasure-complete'; });
+    }
+  }
+  closeModal();
+  processPendingReveals();
+}
+
+function processPendingReveals(){
+  if(pendingReveals.length===0){ render(); return; }
+  const next = pendingReveals.shift();
+  const r=next[0], c=next[1];
+  if(grid[r][c].revealed!=='covered'){ processPendingReveals(); return; }
+  showResultChoices(r,c,true);
+}
+
+function openModal(title, opts){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = '<h3>' + title + '</h3><div class="opts"></div><div style="margin-top:12px;text-align:right;"><button id="modalCancel" class="small">Cancel</button></div>';
+  const optsEl = box.querySelector('.opts');
+  opts.forEach(function(o){
+    const b = document.createElement('button');
+    b.textContent = o.label;
+    b.addEventListener('click', o.action);
+    optsEl.appendChild(b);
+  });
+  box.querySelector('#modalCancel').addEventListener('click', closeModal);
+  document.getElementById('overlay').style.display='flex';
+}
+function closeModal(){ document.getElementById('overlay').style.display='none'; }
+
+// ---------- Rendering ----------
+function render(){
+  renderMarkModeBar();
+  renderSolveGrid();
+  renderRecPanel();
+  renderTreasureStatus();
+  renderStats();
+
+  if(treasures.length>0 && treasures.every(function(t){ return t.complete; }) && !levelAdvancedForThisCompletion){
+    levelAdvancedForThisCompletion = true;
+    advanceToNextLevel();
+  }
+}
+
+function renderMarkModeBar(){
+  const incomplete = treasures.filter(function(t){ return !t.complete; });
+  if(activeMode==='treasure' && incomplete.length===0) activeMode='empty';
+  if(!incomplete.some(function(t){ return t.id===activePieceId; })){
+    activePieceId = incomplete.length ? incomplete[0].id : null;
+  }
+
+  const bar = document.getElementById('markModeBar');
+  bar.innerHTML='';
+
+  const emptyBtn = document.createElement('button');
+  emptyBtn.className = 'mode-btn small' + (activeMode==='empty' ? ' active' : '');
+  emptyBtn.textContent = 'Empty';
+  emptyBtn.addEventListener('click', function(){ activeMode='empty'; render(); });
+  bar.appendChild(emptyBtn);
+
+  const moleBtn = document.createElement('button');
+  moleBtn.className = 'mode-btn small' + (activeMode==='mole' ? ' active mole-active' : '');
+  moleBtn.textContent = 'Mole \uD83D\uDC39';
+  moleBtn.addEventListener('click', function(){ activeMode='mole'; render(); });
+  bar.appendChild(moleBtn);
+
+  if(activeMode==='mole'){
+    const sel = document.createElement('select');
+    [['row','Row'],['col','Column'],['ring','Ring'],['corners','Corners']].forEach(function(o){
+      const opt = document.createElement('option');
+      opt.value=o[0]; opt.textContent=o[1];
+      if(o[0]===activeMolePattern) opt.selected=true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function(){ activeMolePattern = sel.value; });
+    bar.appendChild(sel);
+  }
+
+  const treasureBtn = document.createElement('button');
+  treasureBtn.className = 'mode-btn small' + (activeMode==='treasure' ? ' active treasure-active' : '');
+  treasureBtn.style.background = (activeMode==='treasure' && activePieceId) ? (treasures.find(function(t){return t.id===activePieceId;})||{}).color : '';
+  treasureBtn.textContent = 'Treasure';
+  treasureBtn.disabled = incomplete.length===0;
+  treasureBtn.addEventListener('click', function(){ activeMode='treasure'; render(); });
+  bar.appendChild(treasureBtn);
+
+  if(activeMode==='treasure' && incomplete.length>0){
+    const sel = document.createElement('select');
+    incomplete.forEach(function(t){
+      const opt = document.createElement('option');
+      opt.value=t.id;
+      opt.textContent = t.id + ' (' + t.foundCells.length + '/' + t.cells.length + ')';
+      if(t.id===activePieceId) opt.selected=true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function(){ activePieceId = sel.value; render(); });
+    bar.appendChild(sel);
+  }
+}
+
+function renderSolveGrid(){
+  const rec = recommend();
+  const recSet = new Map();
+  const dimSet = new Map();
+  if(rec.cells){
+    rec.cells.forEach(function(item){
+      const val = (typeof item[2] === 'number') ? item[2] : 1;
+      recSet.set(item[0]+','+item[1], val);
+    });
+  }
+  if(rec.dim){
+    rec.dim.forEach(function(item){
+      const val = (typeof item[2] === 'number') ? item[2] : 1;
+      dimSet.set(item[0]+','+item[1], val);
+    });
+  }
+  const el = document.getElementById('solveGrid');
+  el.style.gridTemplateColumns = 'repeat(' + cols + ', 42px)';
+  el.innerHTML='';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const cell = grid[r][c];
+      const div = document.createElement('div');
+      div.className = 'cell';
+
+      if(cell.type==='blocked'){
+        div.classList.add('blocked');
+      } else if(cell.revealed==='covered'){
+        if(cell.type==='vine' && cell.vineHits===0) div.classList.add('vine-uncracked');
+        else if(cell.type==='vine' && cell.vineHits===1) div.classList.add('vine-cracked');
+        else div.classList.add('covered');
+        div.addEventListener('click', (function(r,c){ return function(){ digCell(r,c); }; })(r,c));
+
+        const key = r+','+c;
+        if(recSet.has(key)){
+          div.classList.add('recommended');
+          const v = recSet.get(key);
+
+          if(typeof v === 'number' && v>0 && v<=1){
+            const span = document.createElement('span');
+            span.className='pct';
+            span.textContent = Math.round(v*100)+'%';
+            div.appendChild(span);
+          }
+        } else if(dimSet.has(key)){
+          div.classList.add('dim-candidate');
+          const v = dimSet.get(key);
+          if(typeof v === 'number' && v>0 && v<=1){
+            const span = document.createElement('span');
+            span.className='pct';
+            span.style.color='#888';
+            span.textContent = Math.round(v*100)+'%';
+            div.appendChild(span);
+          }
+        }
+      } else if(cell.revealed==='empty'){
+        div.classList.add('revealed-empty');
+      } else if(cell.revealed==='mole'){
+        div.classList.add('revealed-mole');
+      } else if(cell.revealed==='treasure-partial'){
+        div.classList.add('treasure-partial');
+        const piece = treasures.find(function(t){ return t.id===cell.pieceId; });
+        if(piece){
+          div.style.borderColor = piece.color;
+          const badge = document.createElement('span');
+          badge.className='badge';
+          badge.style.color = piece.color;
+          badge.textContent = piece.id;
+          div.appendChild(badge);
+        }
+      } else if(cell.revealed==='treasure-complete'){
+        div.classList.add('treasure-complete');
+        const piece = treasures.find(function(t){ return t.id===cell.pieceId; });
+        if(piece) div.style.background = piece.color;
+      }
+      el.appendChild(div);
+    }
+  }
+}
+
+function renderRecPanel(){
+  const rec = recommend();
+  const el = document.getElementById('recPanel');
+  if(rec.phase==='done'){
+    el.innerHTML = '<span class="phase-tag phase-done">COMPLETE</span><br>All treasures found and cleared. Level done!';
+    return;
+  }
+  if(rec.cells.length===0){
+    el.innerHTML = '<span class="phase-tag phase-explore">NO DATA</span><br>No valid placements left given current marks &mdash; double check your inputs.';
+    return;
+  }
+  if(rec.phase==='pinned'){
+    const byPiece = {};
+    rec.cells.forEach(function(cc){
+      const id = cc[2].id;
+      byPiece[id] = byPiece[id] || [];
+      byPiece[id].push('(' + (cc[0]+1) + ',' + (cc[1]+1) + ')');
+    });
+    const lines = Object.keys(byPiece).map(function(id){ return id + ': ' + byPiece[id].join(', '); }).join('<br>');
+    el.innerHTML = '<span class="phase-tag phase-cleanup">PINNED &mdash; GUARANTEED</span><br>' +
+      'These pieces have only one possible location given blocked tiles &mdash; their cells are certain before you even dig:<br>' + lines;
+  } else if(rec.phase==='explore'){
+    const top = rec.cells.slice(0,5).map(function(cc){
+      const gain = cc[3]>0 ? ' +'+cc[3]+'g' : '';
+      return '(' + (cc[0]+1) + ',' + (cc[1]+1) + ') ' + Math.round(cc[2]*100) + '%' + gain;
+    }).join(', ');
+    const hasGain = rec.cells.some(function(cc){ return cc[3]>0; });
+    el.innerHTML = '<span class="phase-tag phase-explore">EXPLORING</span><br>' +
+      'Prioritising fresh ground over finishing partials (better mole odds).<br>' +
+      '<b>Best cells:</b> ' + top +
+      (hasGain ? '<br><span style="font-size:0.75rem;color:var(--muted)">+Ng = N cells become guaranteed if this is a miss (higher = smarter dig)</span>' : '');
+  } else if(rec.phase==='cleanup-guaranteed'){
+    const byPiece = {};
+    rec.cells.forEach(function(cc){
+      const id = cc[2].id;
+      byPiece[id] = byPiece[id] || [];
+      byPiece[id].push('(' + (cc[0]+1) + ',' + (cc[1]+1) + ')');
+    });
+    const lines = Object.keys(byPiece).map(function(id){ return id + ': ' + byPiece[id].join(', '); }).join('<br>');
+    el.innerHTML = '<span class="phase-tag phase-cleanup">CLEANUP &mdash; GUARANTEED</span><br>' +
+      'All treasures located. These remaining cells are mathematically certain to complete pieces:<br>' + lines;
+  } else if(rec.phase==='cleanup-prob'){
+    const top = rec.cells.slice(0,5).map(function(cc){ return '(' + (cc[0]+1) + ',' + (cc[1]+1) + ') ' + Math.round(cc[2]*100) + '%'; }).join(', ');
+    el.innerHTML = '<span class="phase-tag phase-cleanup">CLEANUP</span><br>Finishing off located pieces &mdash; best odds: ' + top;
+  }
+}
+
+function renderTreasureStatus(){
+  const el = document.getElementById('treasureStatus');
+  el.innerHTML='';
+  treasures.forEach(function(t){
+    const div = document.createElement('div');
+    div.className='t-item';
+    const status = t.complete ? '\u2713 Complete' : (t.foundCells.length + '/' + t.cells.length + ' found');
+    div.innerHTML = '<span class="left"><span class="t-swatch" style="background:' + t.color + '"></span>' + t.id + ' &mdash; ' + t.cells.length + ' tiles</span><span>' + status + '</span>';
+    el.appendChild(div);
+  });
+}
+
+function renderStats(){
+  const total = treasures.length;
+  const done = treasures.filter(function(t){ return t.complete; }).length;
+  document.getElementById('statsBar').innerHTML =
+    '<div>Pickaxes used: <b>' + pickaxesUsed + '</b></div><div>Treasures: <b>' + done + '/' + total + '</b></div>';
+}
+</script>
+</body>
+</html>
